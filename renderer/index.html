@@ -9,16 +9,7 @@
 <body>
   <div class="app">
     <aside class="rail">
-      <div class="brand drag">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path class="brand-tile" d="M6.4 1H17.3L23 6.7V18.4A4.6 4.6 0 0 1 18.4 23H6.4A4.6 4.6 0 0 1 1.8 18.4V6.6A4.6 4.6 0 0 1 6.4 1Z" />
-          <path class="brand-glyph" d="M6.2 5.6H19V8.8H9.4V11H16V14.2H9.4V18.4H6.2V5.6Z" />
-        </svg>
-        <div class="brand-type">
-          <span class="brand-cn">Framord</span>
-          <span class="brand-en">照片批量命名</span>
-        </div>
-      </div>
+      <div class="rail-grip drag" aria-hidden="true"></div>
 
       <div class="rail-scroll">
         <section class="panel rules">
@@ -81,12 +72,16 @@
             <label class="field">
               <span class="field-cap">类型</span>
               <select id="typeFilter">
-                <option value="all">全部照片</option>
+                <option value="all">全部媒体</option>
+                <option value="photo">全部照片</option>
+                <option value="video">全部视频</option>
                 <option value="jpeg">JPEG</option>
                 <option value="png">PNG</option>
                 <option value="heic">HEIC · AVIF</option>
                 <option value="tiff">TIFF</option>
                 <option value="raw">RAW</option>
+                <option value="mp4">MP4 · M4V</option>
+                <option value="mov">MOV</option>
               </select>
             </label>
             <label class="field">
@@ -137,7 +132,7 @@
           <div class="source-path" id="topPath">未选择来源</div>
         </div>
         <div class="topbar-meta">
-          <span><b id="metricCount">0</b> 张</span>
+          <span><b id="metricCount">0</b> 个</span>
           <span class="meta-sep"></span>
           <span id="metricBytes">—</span>
           <span class="meta-sep"></span>
@@ -173,12 +168,9 @@
             <div class="row-list" id="rowList"></div>
           </div>
           <div class="empty" id="emptyState">
-            <svg viewBox="0 0 24 24" class="empty-mark" aria-hidden="true">
-              <path class="brand-tile" d="M6.4 1H17.3L23 6.7V18.4A4.6 4.6 0 0 1 18.4 23H6.4A4.6 4.6 0 0 1 1.8 18.4V6.6A4.6 4.6 0 0 1 6.4 1Z" />
-              <path class="brand-glyph" d="M6.2 5.6H19V8.8H9.4V11H16V14.2H9.4V18.4H6.2V5.6Z" />
-            </svg>
+            <img class="empty-mark" src="../assets/framord.png" alt="">
             <p class="empty-title" id="emptyTitle">拖入文件夹</p>
-            <p class="empty-sub" id="emptySub">JPEG · PNG · HEIC · TIFF · RAW</p>
+            <p class="empty-sub" id="emptySub">JPEG · PNG · HEIC · TIFF · RAW · MP4 · MOV · MKV</p>
           </div>
         </div>
       </section>

@@ -114,7 +114,7 @@ class Renamer {
     if (!items.length) {
       entry.undone = true;
       await this.#writeStore(store);
-      return { count: 0 };
+      return { count: 0, items: [] };
     }
 
     const batch = {
@@ -158,7 +158,10 @@ class Renamer {
     } catch (error) {
       throw new RenameError('UNDO_JOURNAL_FAILED', '文件已恢复原名，但撤销记录更新失败：' + describeError(error));
     }
-    return { count: batch.items.length };
+    return {
+      count: batch.items.length,
+      items: batch.items.map(function pair(item) { return { from: item.from, to: item.to }; })
+    };
   }
 
   /**

@@ -335,7 +335,7 @@
       toast('有 ' + data.stats.unreadable + ' 个目录无法读取', { tone: 'bad' });
     }
     if (!silent && data.files.length === 0) {
-      toast('该位置没有符合条件的照片');
+      toast('该位置没有符合条件的照片或视频');
     }
   }
 
@@ -428,13 +428,13 @@
 
     if (!state.files.length) {
       elements.emptyTitle.textContent = '拖入文件夹';
-      elements.emptySub.textContent = 'JPEG · PNG · HEIC · TIFF · RAW';
+      elements.emptySub.textContent = 'JPEG · PNG · HEIC · TIFF · RAW · MP4 · MOV · MKV';
       elements.rowList.innerHTML = '';
       renderWindow = { start: -1, end: -1 };
       return;
     }
     if (count === 0) {
-      elements.emptyTitle.textContent = state.onlyChanged ? '没有需要改名的文件' : '未发现照片';
+      elements.emptyTitle.textContent = state.onlyChanged ? '没有需要改名的文件' : '未发现照片或视频';
       elements.emptySub.textContent = state.onlyChanged ? '关闭“仅显示变更”查看全部' : '检查类型筛选或更换文件夹';
       elements.rowList.innerHTML = '';
       renderWindow = { start: -1, end: -1 };
@@ -468,7 +468,7 @@
     if (item.status === 'conflict' || item.status === 'duplicate') classes.push('is-conflict');
     const timeText = item.captureDate ? formatDateTime(item.captureDate) : formatDateTime(item.mtime);
     const timeClass = item.captureDate ? 'cell-time' : 'cell-time is-filetime';
-    const timeTitle = item.captureDate ? 'EXIF 拍摄时间' : '文件修改时间';
+    const timeTitle = item.captureDate ? '拍摄时间（元数据）' : '文件修改时间';
     const stateText = item.status === 'ok'
       ? (item.sanitized ? '已净化' : '待执行')
       : item.status === 'unchanged'
@@ -526,6 +526,47 @@
     else delete state.overrides[path];
     state.editingPath = null;
     recompute();
+  }
+
+  /**
+   * 执行成功后就地吸收改名结果，避免重新扫描时随机令牌被重新分配，
+   * 让预览状态如实回到「无变化」而不是再次显示「待执行」。
+   */
+  function applyRenameResult(pairs) {
+    if (!Array.isArray(pairs) || !pairs.length) return false;
+    const fileByPath = new Map();
+    state.files.forEach(function index(file) { fileByPath.set(file.path, file); });
+    const applied = [];
+    pairs.forEach(function collect(pair) {
+      if (!pair || typeof pair.from !== 'string' || typeof pair.to !== 'string') return;
+      const file = fileByPath.get(pair.from);
+      if (!file) return;
+      applied.push({ file: file, from: pair.from, to: pair.to });
+    });
+    if (!applied.length) return false;
+
+    applied.forEach(function apply(entry) {
+      const file = entry.file;
+      const oldName = file.name;
+      file.path = entry.to;
+      file.name = baseName(entry.to);
+      file.ext = Planner.extOf(file.name).toLowerCase();
+      delete state.overrides[entry.from];
+      const names = state.dirIndex[file.dir];
+      if (Array.isArray(names)) {
+        const position = names.indexOf(oldName);
+        if (position >= 0) names.splice(position, 1);
+        names.push(file.name);
+      }
+    });
+
+    // 链式改名时路径可能互为目标，基于映射整体重建选择集，避免逐项增删互相覆盖
+    const remap = new Map();
+    applied.forEach(function remember(entry) { remap.set(entry.from, entry.to); });
+    const nextSelected = new Set();
+    state.selected.forEach(function follow(target) { nextSelected.add(remap.get(target) || target); });
+    state.selected = nextSelected;
+    return true;
   }
 
   function syncSelectAll() {
@@ -598,7 +639,8 @@
       } : null
     });
     await refreshHistory();
-    if (state.folder) await scanFolder(state.folder, { silent: true });
+    if (applyRenameResult(jobs)) recompute();
+    else if (state.folder) await scanFolder(state.folder, { silent: true });
   }
 
   async function undoEntry(id) {
@@ -621,7 +663,9 @@
     }
     toast('已恢复 ' + response.data.count + ' 个文件的原名');
     await refreshHistory();
-    if (state.folder) await scanFolder(state.folder, { silent: true });
+    const pairs = response.data && Array.isArray(response.data.items) ? response.data.items : null;
+    if (pairs && applyRenameResult(pairs)) recompute();
+    else if (state.folder) await scanFolder(state.folder, { silent: true });
   }
 
   async function refreshHistory() {

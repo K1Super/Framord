@@ -29,7 +29,7 @@ const WORDS = [
 
 /**
  * 为扫描结果分配随机单词、随机码与 6 位随机数字码。
- * 随机码与数字码均在整批照片内全局唯一，单词尽量不重复，照片数量超过词库时循环使用。
+ * 随机码与数字码均在整批文件内全局唯一，单词尽量不重复，文件数量超过词库时循环使用。
  */
 function assignRandomNames(files) {
   const pool = shuffle(WORDS.slice());

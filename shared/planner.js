@@ -16,19 +16,31 @@
   const MAX_BASE_LENGTH = 180;
   const TOKEN_PATTERN = /\{([a-z]+)(?::(\d{1,2}))?\}/gi;
 
-  const PHOTO_EXTENSIONS = [
+  const IMAGE_EXTENSIONS = [
     'jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'tif', 'tiff',
     'heic', 'heif', 'avif', 'jxl',
-    'dng', 'cr2', 'cr3', 'nef', 'arw', 'srw', 'raf', 'orf', 'rw2', 'pef', 'x3f', 'srw'
+    'dng', 'cr2', 'cr3', 'nef', 'arw', 'srw', 'raf', 'orf', 'rw2', 'pef', 'x3f'
   ];
+
+  // .ts 同时是 TypeScript 源码扩展名，纳入扫描会在开发目录中误伤源码，故不收
+  const VIDEO_EXTENSIONS = [
+    'mp4', 'm4v', 'mov', 'mkv', 'avi', 'wmv', 'webm', 'flv',
+    'mpg', 'mpeg', 'm2ts', 'mts', '3gp', '3g2', 'ogv', 'vob', 'rmvb'
+  ];
+
+  const MEDIA_EXTENSIONS = IMAGE_EXTENSIONS.concat(VIDEO_EXTENSIONS);
 
   const TYPE_FILTERS = {
     all: null,
+    photo: IMAGE_EXTENSIONS,
+    video: VIDEO_EXTENSIONS,
     jpeg: ['jpg', 'jpeg'],
     png: ['png'],
     heic: ['heic', 'heif', 'avif'],
     raw: ['dng', 'cr2', 'cr3', 'nef', 'arw', 'srw', 'raf', 'orf', 'rw2', 'pef', 'x3f'],
-    tiff: ['tif', 'tiff']
+    tiff: ['tif', 'tiff'],
+    mp4: ['mp4', 'm4v'],
+    mov: ['mov']
   };
 
   const collator = new Intl.Collator('zh-Hans', { numeric: true, sensitivity: 'base' });
@@ -338,12 +350,14 @@
   }
 
   function filterExtensions(typeFilter) {
-    const key = TYPE_FILTERS[typeFilter] ? typeFilter : 'all';
-    return TYPE_FILTERS[key] || PHOTO_EXTENSIONS;
+    const key = Object.prototype.hasOwnProperty.call(TYPE_FILTERS, typeFilter) ? typeFilter : 'all';
+    return TYPE_FILTERS[key] || MEDIA_EXTENSIONS;
   }
 
   return {
-    PHOTO_EXTENSIONS: PHOTO_EXTENSIONS,
+    IMAGE_EXTENSIONS: IMAGE_EXTENSIONS,
+    VIDEO_EXTENSIONS: VIDEO_EXTENSIONS,
+    MEDIA_EXTENSIONS: MEDIA_EXTENSIONS,
     TYPE_FILTERS: TYPE_FILTERS,
     MAX_BASE_LENGTH: MAX_BASE_LENGTH,
     sanitizeBaseName: sanitizeBaseName,

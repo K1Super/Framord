@@ -55,6 +55,10 @@ test('批量改名后可通过历史撤销', async function () {
 
     const undone = await ctx.renamer.undo(result.entryId);
     assert.strictEqual(undone.count, 2);
+    assert.deepStrictEqual(undone.items, [
+      { from: ctx.file('2024_001.jpg'), to: a },
+      { from: ctx.file('2024_002.jpg'), to: b }
+    ]);
     assert.deepStrictEqual(await ctx.names(), ['a.jpg', 'b.jpg']);
     assert.strictEqual(await ctx.read('a.jpg'), 'A');
     assert.strictEqual((await ctx.renamer.listHistory())[0].undone, true);

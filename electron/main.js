@@ -86,7 +86,7 @@ function createWindow() {
 function registerIpc() {
   ipcMain.handle('dialog:pickFolder', async function pickFolder() {
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: '选择照片文件夹',
+      title: '选择照片或视频文件夹',
       properties: ['openDirectory'],
       buttonLabel: '选择'
     });
@@ -228,11 +228,14 @@ async function runSmokeCheck(window) {
         console.log('DIAG', JSON.stringify(diagnostic));
         if (RUN_FLOW) {
           const before = await fs.promises.readdir(fixture);
+          // 使用随机模板验证：执行后预览必须回到「无变化」，而不是重新分配随机令牌后再次显示「待执行」
+          await window.webContents.executeJavaScript("(function(){var input=document.getElementById('templateInput');input.value='{word}_{rnum}';input.dispatchEvent(new Event('input'));})()");
+          await waitFor(window.webContents, "document.getElementById('runBtn').disabled === false", 5000);
           await window.webContents.executeJavaScript("document.getElementById('runBtn').click()");
-          const renamed = await waitFor(window.webContents, "document.querySelectorAll('.history-item').length > 0", 20000);
+          const renamed = await waitFor(window.webContents, "(function(){var nodes=document.querySelectorAll('#rowList .cell-state');return nodes.length>0 && Array.prototype.every.call(nodes, function(node){ return node.textContent === '无变化'; });})()", 20000);
           const afterRename = await fs.promises.readdir(fixture);
           await window.webContents.executeJavaScript("document.querySelector('[data-action=\"undo\"]').click()");
-          const undone = await waitFor(window.webContents, "document.querySelectorAll('.history-item.is-undone').length > 0", 20000);
+          const undone = await waitFor(window.webContents, "(function(){var nodes=document.querySelectorAll('#rowList .cell-state');return nodes.length>0 && Array.prototype.every.call(nodes, function(node){ return node.textContent === '待执行'; });})()", 20000);
           const afterUndo = await fs.promises.readdir(fixture);
           console.log('FLOW', JSON.stringify({ renamed: renamed, undone: undone, before: before, afterRename: afterRename, afterUndo: afterUndo }));
           if (!renamed || !undone) app.exit(1);

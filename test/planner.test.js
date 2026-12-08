@@ -41,6 +41,21 @@ test('清理非法字符与保留名', function () {
   assert.strictEqual(Planner.sanitizeBaseName('a\nb'), 'a_b');
 });
 
+test('媒体筛选区分照片、视频与全部', function () {
+  const all = Planner.filterExtensions('all');
+  assert.ok(all.includes('jpg'));
+  assert.ok(all.includes('mp4'));
+  const photo = Planner.filterExtensions('photo');
+  assert.ok(photo.includes('jpg'));
+  assert.ok(!photo.includes('mp4'));
+  const video = Planner.filterExtensions('video');
+  assert.ok(video.includes('mov'));
+  assert.ok(!video.includes('jpg'));
+  assert.deepStrictEqual(Planner.filterExtensions('mp4'), ['mp4', 'm4v']);
+  assert.deepStrictEqual(Planner.filterExtensions('mov'), ['mov']);
+  assert.deepStrictEqual(Planner.filterExtensions('unknown'), all);
+});
+
 test('模板令牌与序号位数', function () {
   const date = new Date(2024, 2, 15, 8, 9, 10).getTime();
   const files = [

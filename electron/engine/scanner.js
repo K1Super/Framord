@@ -3,13 +3,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { readCaptureDate } = require('./exif');
+const { readVideoCaptureDate, ISO_BMFF_EXTENSIONS } = require('./video-date');
 const { assignRandomNames } = require('./randomizer');
 const Planner = require('../../shared/planner');
 
 const SKIP_DIRECTORIES = new Set(['$recycle.bin', 'system volume information']);
 const EXIF_READABLE = new Set(['jpg', 'jpeg', 'tif', 'tiff', 'png']);
+const VIDEO_DATE_READABLE = new Set(ISO_BMFF_EXTENSIONS);
 const MAX_DEPTH = 32;
-const EXIF_CONCURRENCY = 8;
+const CAPTURE_CONCURRENCY = 8;
 
 async function scanFolder(options) {
   const dir = path.resolve(String(options.dir || ''));
@@ -82,13 +84,17 @@ async function scanFolder(options) {
 }
 
 async function attachCaptureDates(files) {
-  const queue = files.filter(function needsDate(file) { return EXIF_READABLE.has(file.ext); });
+  const queue = files.filter(function needsDate(file) {
+    return EXIF_READABLE.has(file.ext) || VIDEO_DATE_READABLE.has(file.ext);
+  });
   let cursor = 0;
-  const workers = new Array(Math.min(EXIF_CONCURRENCY, queue.length)).fill(null).map(async function worker() {
+  const workers = new Array(Math.min(CAPTURE_CONCURRENCY, queue.length)).fill(null).map(async function worker() {
     while (cursor < queue.length) {
       const current = queue[cursor];
       cursor += 1;
-      const captureDate = await readCaptureDate(current.path);
+      const captureDate = VIDEO_DATE_READABLE.has(current.ext)
+        ? await readVideoCaptureDate(current.path)
+        : await readCaptureDate(current.path);
       if (captureDate) current.captureDate = captureDate;
     }
   });
